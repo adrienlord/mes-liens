@@ -66,6 +66,19 @@ details{border:1px solid #2c2c31;border-radius:16px;padding:12px;margin-bottom:1
 #admin button:where(:not(.l)){transition:transform .1s}#admin button:where(:not(.l)):active{transform:scale(.94)}
 #admin nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 summary{cursor:pointer;font-weight:600}details[open]{border-color:#55555c}
+.liste{container-type:inline-size}
+#ecran{overflow:hidden}#ecran .defile{height:100%;overflow:auto;scrollbar-width:none}#ecran .mini{width:390px;padding:22px 16px}#ecran .l.une img{max-height:none}
+#admin .zoomer{position:absolute;right:8px;top:8px;z-index:3;padding:4px 10px;background:#000a;color:#fff}#admin.grand #pan{display:none}#admin.grand #ecran{flex:1;height:auto;margin:10px 28px}
+.pris{scale:1.08;opacity:.85;z-index:4;position:relative}
+#admin header .ok,#admin .large{background:linear-gradient(100deg,#fff,#cfd3ff);color:#000}#admin .large{width:100%;padding:15px;font-weight:700}
+#admin .rang{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;padding:13px 16px;border-radius:16px}.rang i{width:32px;height:32px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #444}.rang small{color:#a1a1aa;font-size:12px}#admin .rang.choisi{border-color:#fff}.rang span{font-size:16px}
+#feuille{position:absolute;left:0;right:0;bottom:0;height:52%;z-index:6;display:flex;flex-direction:column;background:#141417;border-top:1px solid #3a3a42;border-radius:26px 26px 0 0;box-shadow:0 -20px 40px #000c;animation:entre .25s}
+.corps{overflow:auto;padding:12px 16px 24px}.corps>button{margin:0 6px 6px 0}.puces{display:flex;gap:6px;overflow:auto;margin-bottom:10px}
+.h{background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)!important;appearance:none;height:14px;border-radius:9px!important}
+.carte{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:10px;border:1px solid #2c2c33;border-radius:18px;background:linear-gradient(135deg,#1c1c21,#131316)}
+.carte div{flex:1;min-width:0}.carte b,.carte small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.carte small{color:#8b8b93;font-size:12px}
+.prise{font-size:28px;color:#8b8b93;padding:6px;touch-action:none;cursor:grab}.vignette{width:46px;height:46px;border-radius:12px;object-fit:cover;background:#2c2c33}
+#admin .rouge{color:#ff6b6b}
 </style></head><body>
 <main id="vue"></main><div id="admin" hidden></div><div id="flash"></div>
 <script>
@@ -113,7 +126,7 @@ function contenu(essai){
  const total=d.liens.reduce((n,l)=>n+(+l.abo||0),0),vis=l=>essai||!(l.debut&&new Date(l.debut)>new Date())&&!(l.fin&&new Date(l.fin)<new Date());
  const tout=[el(d.pp?'img':'div',{className:'pp',src:d.pp,alt:''}),el('h1',{textContent:d.nom}),el('p',{textContent:d.bio}),el('p',{textContent:total?total.toLocaleString('fr')+' abonnés au total':''}),
  el('div',{className:'liste'},...d.liens.filter(vis).map(l=>{const b=el('button',{className:'l '+(l.anim||'')+(l.une?' une':'')},l.img?el('img',{src:l.img,alt:''}):el('i'),el('span',{textContent:l.nom}),el('i'));
-  b.onclick=e=>essai?0:l.code||l.alerte?porte(l,b,e):ouvrir(l,b,e);return b}))];
+  b.lien=l;b.onclick=e=>essai?0:l.code||l.alerte?porte(l,b,e):ouvrir(l,b,e);return b}))];
  return tout}
 function photo(){if(!d.fond.startsWith('url('))return[];
  const a=el('div',{className:'ph'}),m=el('div',{className:'mo'});a.style.cssText=`background:${d.fond} center/cover;filter:blur(${d.flou||0}px) brightness(${1-(d.voile||0)/100})`;m.style.background=d.motif;return[a,m]}
@@ -133,10 +146,11 @@ function tuiles(obj,k,liste,deco){return el('div',{className:'t'},...liste.map((
 const palette=f=>el('div',{className:'pal'},...PAL.map(c=>{const b=bouton('',()=>f(c));b.style.background=c;return b}));
 const P={
 Profil:()=>[image('Photo de profil',400,v=>d.pp=v),bouton('Retirer la photo',()=>{d.pp='';panneau()}),champ('Nom',d,'nom'),champ('Texte sous la photo',d,'bio')],
-Fond:()=>{const c={a:'#8e2de2',b:'#000000'},mix=()=>{d.fond=g(c.a,c.b);maj()};const a=champ('Couleur 1',c,'a','color'),b=champ('Couleur 2',c,'b','color');a.oninput=b.oninput=e=>{c[e.currentTarget===a?'a':'b']=e.target.value;mix()};
- return[titre('Dégradés et couleurs'),tuiles(d,'fond',FONDS.map(f=>['',f]),(x,v)=>x.style.background=v),titre('Mon dégradé'),a,b,titre('Toutes les couleurs'),palette(v=>{d.fond=v;panneau()}),
- titre('Mon image'),image('Choisir une image de fond',1200,v=>d.fond=`url(${v})`),curseur('Flou',"flou",20),curseur('Assombrir','voile',80),
- titre('Motifs'),tuiles(d,'motif',MOTIFS,(x,v)=>x.style.background=(v?v+',':'')+'#26262b'),champ('Couleur des nouveaux motifs',d,'cm','color'),
+Fond:()=>{const mix=()=>d.fond=g(d.g1||'#8e2de2',d.g2||'#000000');
+ return[titre('Couleur'),rangee('Couleur unie',()=>d.fond,v=>d.fond=v),rangee('Dégradé · début',()=>d.g1||'#8e2de2',v=>{d.g1=v;mix()}),rangee('Dégradé · fin',()=>d.g2||'#000000',v=>{d.g2=v;mix()}),
+ titre('Dégradés'),tuiles(d,'fond',FONDS.map(f=>['',f]),(x,v)=>x.style.background=v),
+ titre('Mon image'),image('Choisir une image de fond',1200,v=>d.fond=`url(${v})`),curseur('Flou','flou',20),curseur('Assombrir','voile',80),
+ titre('Motifs'),tuiles(d,'motif',MOTIFS,(x,v)=>x.style.background=(v?v+',':'')+'#26262b'),champ('Couleur des motifs',d,'cm','color'),
  titre('Effets'),tuiles(d,'bouge',[['Fixe',''],['Animé','bouge']]),tuiles(d,'grain',[['Lisse',''],['Grain','grain']])]},
 Couleurs:()=>[titre('Que veux-tu colorer ?'),el('div',{className:'t'},...[['Titre','ctitre'],['Texte','txt'],['Boutons','btn'],['Texte bouton','btxt'],['Effet','accent'],['Motif','cm']].map(([n,k])=>bouton(n,()=>{cible=k;panneau()},cible===k?'sel':''))),champ('Couleur précise',d,cible,'color'),palette(v=>{d[cible]=v;panneau()})],
 Texte:()=>{const x=(k,t)=>[titre(t),tuiles(d,k,POLICES.map(p=>[p,p]),(b,p)=>{police(p);b.style.fontFamily=`"${p}"`})];return[...x('titre','Police du titre'),...x('police','Police du texte'),champ('Autre police Google (nom exact)',d,'police')]},
@@ -170,10 +184,55 @@ function panneau(){
  const save=bouton('Enregistrer',async()=>{try{await sauver();save.textContent='Enregistré ✔'}catch(e){save.textContent='Échec, réessaie'}},'ok');
  const pan=el('div',{id:'pan'},...P[onglet]());pan.dataset.o=onglet;
  adm.replaceChildren(el('header',{},el('b',{textContent:'Studio'}),bouton('Voir',()=>location.hash=''),save),el('div',{id:'ecran'}),pan,
-  el('nav',{},...Object.keys(ICONES).map(n=>el('button',{className:n===onglet?'sel':'',onclick:()=>{onglet=n;panneau()}},icone(n),n))));
+  el('nav',{},...Object.keys(ICONES).map(n=>el('button',{className:n===onglet?'sel':'',onclick:()=>{onglet=n;S=null;panneau()}},icone(n),n))));
  maj();pan.scrollTop=y;$('#ecran').scrollTop=ey}
 function route(){
  const a=location.hash=='#admin';adm.hidden=!a;vue.hidden=a;
  if(a)URL_SB&&!jeton?connexion():panneau();else afficher()}
+let S=null,defil=0,grand=false,cat='Moderne';
+const feuille=(t,f)=>{S={t,f};montre()};
+function montre(y=0){$('#feuille')?.remove();if(!S||adm.hidden)return;const c=el('div',{className:'corps'},...S.f());
+ adm.append(el('div',{id:'feuille'},el('header',{},el('b',{textContent:S.t}),bouton('Terminé',()=>{S=null;panneau()},'ok')),c));c.scrollTop=y}
+function reglette(titre,o,k,min,max,def){const i=el('input',{type:'range',min,max,value:o[k]??def});i.oninput=()=>{o[k]=+i.value;maj()};return el('label',{},titre,i)}
+function rangee(t,lire,ecrire){const p=el('i');p.style.background=lire();const b=bouton('',()=>feuille(t,()=>{
+  const hsl={h:270,s:80,l:55},cur=(n,k,max)=>{const i=el('input',{type:'range',max,value:hsl[k],className:k});i.oninput=()=>{hsl[k]=+i.value;ecrire(hex(hsl.h,hsl.s/100,hsl.l/100));maj()};return el('label',{},n,i)};
+  const code=el('input',{placeholder:'#8e2de2',maxLength:7});code.oninput=()=>{if(/^#[0-9a-f]{6}$/i.test(code.value)){ecrire(code.value);maj()}};
+  return[palette(v=>{ecrire(v);panneau()}),cur('Teinte','h',360),cur('Intensité','s',100),cur('Lumière','l',100),el('label',{},'Code couleur',code)]}),'rang');
+ b.append(el('span',{textContent:t}),p);return b}
+const champ0=champ;champ=(t,o,k,type)=>type==='color'?rangee(t,()=>o[k]||'#ffffff',v=>o[k]=v):champ0(t,o,k,type);
+P.Couleurs=()=>[titre('Couleurs de la page'),...[['Titre','ctitre'],['Texte','txt'],['Boutons','btn'],['Texte des boutons','btxt'],['Effet au clic','accent'],['Motifs','cm']].map(([n,k])=>champ(n,d,k,'color'))];
+const CATS={Moderne:['Poppins','Montserrat','Rubik','Syne','Space Grotesk','Oswald'],'Élégante':['Playfair Display','Lora','Merriweather','Roboto Slab','Pacifico'],Impact:['Bebas Neue','Russo One','Bangers','Righteous','Permanent Marker','Creepster'],Gaming:['Orbitron','Press Start 2P','Roboto Mono','Space Mono']};
+function polices(t,k){const b=bouton('',()=>feuille(t,()=>[el('div',{className:'puces'},...Object.keys(CATS).map(c=>bouton(c,()=>{cat=c;panneau()},c===cat?'sel':''))),
+ ...CATS[cat].map(p=>{police(p);const x=bouton('',()=>{d[k]=p;panneau()},'rang'+(d[k]===p?' choisi':''));const s=el('span',{textContent:d.nom});s.style.fontFamily=`"${p}"`;x.append(s,el('small',{textContent:p}));return x})]),'rang');
+ b.append(el('span',{textContent:t}),el('small',{textContent:d[k]+'  ›'}));return b}
+P.Texte=()=>[titre('Polices'),polices('Police du titre','titre'),polices('Police du texte','police'),champ('Autre police Google (nom exact)',d,'police')];
+const profil=P.Profil;P.Profil=()=>[...profil(),reglette('Taille de la photo',d,'ppt',70,220,112)];
+function fiche(l){const n=()=>d.liens.indexOf(l),va=x=>{if(x<0||x>=d.liens.length)return;d.liens.splice(x,0,...d.liens.splice(n(),1));panneau()};
+ return[champ('Nom du bouton',l,'nom'),champ('Adresse du lien',l,'url','url'),champ('Nombre d’abonnés',l,'abo','number'),image('Icône ou bannière',900,v=>l.img=v),bouton('Retirer l’image',()=>{delete l.img;panneau()}),
+ titre('Format'),tuiles(l,'une',[['Classique',''],['Bannière','1']]),reglette('Hauteur de la bannière',l,'h',80,380,200),reglette('Zoom dans la bannière',l,'z',0,30,0),
+ titre('Animation'),tuiles(l,'anim',[['Aucune',''],['Oscille','a-osc'],['Pop','a-pop'],['Électrique','a-elec'],['Glitch','a-glitch'],['Brille','a-brille']]),
+ champ('Afficher à partir du',l,'debut','datetime-local'),champ('Masquer à partir du',l,'fin','datetime-local'),titre('Avertissement'),tuiles(l,'alerte',[['Aucun',''],['Sensible','1']]),champ('Code (simple barrière)',l,'code'),
+ titre('Place'),bouton('↑ Monter',()=>va(n()-1)),bouton('↓ Descendre',()=>va(n()+1)),bouton('Recentrer la bulle',()=>{delete l.x;delete l.y;panneau()}),
+ bouton('Supprimer',e=>{if(e.target.textContent==='Supprimer')e.target.textContent='Confirmer ?';else{d.liens.splice(n(),1);S=null;panneau()}},'rouge')]}
+const ouvre=l=>feuille('Modifier le lien',()=>fiche(l));
+P.Liens=()=>[bouton('＋ Ajouter un lien',()=>{const l={nom:'Nouveau lien'};d.liens.push(l);panneau();ouvre(l)},'ok large'),titre('Glisse ≡ pour changer l’ordre'),...d.liens.map((l,n)=>{
+ const p=el('span',{className:'prise',textContent:'≡'}),v=el(l.img?'img':'i',{className:'vignette',src:l.img||''});
+ const c=el('div',{className:'carte'},p,v,el('div',{onclick:()=>ouvre(l)},el('b',{textContent:l.nom||'Sans nom'}),el('small',{textContent:l.url||'⚠️ Ajouter une adresse'})),bouton('✎',()=>ouvre(l)));
+ let y0=null;p.onpointerdown=e=>{y0=e.clientY;p.setPointerCapture(e.pointerId);c.classList.add('pris')};
+ p.onpointermove=e=>{if(y0!==null)c.style.transform=`translateY(${e.clientY-y0}px)`};
+ p.onpointerup=p.onpointercancel=e=>{if(y0===null)return;y0=null;const to=[...c.parentNode.querySelectorAll('.carte')].filter(x=>x!==c&&x.getBoundingClientRect().top+x.offsetHeight/2<e.clientY).length;d.liens.splice(to,0,...d.liens.splice(n,1));panneau()};
+ return c})];
+function glisser(b,l){let t,p,on=false;b.style.touchAction='none';b.oncontextmenu=e=>e.preventDefault();
+ b.onpointerdown=e=>{p=[e.clientX,e.clientY,l.x||0,l.y||0];b.setPointerCapture(e.pointerId);t=setTimeout(()=>{on=true;b.classList.add('pris');navigator.vibrate?.(30)},300)};
+ b.onpointermove=e=>{if(!on)return;l.x=Math.max(-75,Math.min(75,p[2]+(e.clientX-p[0])/b.parentNode.getBoundingClientRect().width*100));l.y=Math.round(p[3]+(e.clientY-p[1])/$('.mini').style.zoom);b.style.translate=`${l.x}cqw ${l.y}px`};
+ b.onpointerup=b.onpointercancel=()=>{clearTimeout(t);on=false;b.classList.remove('pris')}}
+const contenu0=contenu;contenu=essai=>{const t=contenu0(essai);if(d.ppt)t[0].style.width=t[0].style.height=d.ppt+'px';
+ for(const b of t[4].children){const l=b.lien,i=b.querySelector('img');
+  if(i&&l.une)Object.assign(i.style,{height:(l.h||200)+'px',aspectRatio:'auto',objectFit:'cover',objectViewBox:`inset(${l.z||0}%)`});
+  if(d.taille==='bulle'){b.style.translate=`${l.x||0}cqw ${l.y||0}px`;if(essai)glisser(b,l)}}
+ return t};
+maj=()=>{style();const e=$('#ecran');if(!e)return;const m=el('div',{className:'mini'},...contenu(true)),s=el('div',{className:'defile'},m);e.className=classes();m.style.zoom=e.clientWidth/390;
+ e.replaceChildren(...photo(),s,bouton(grand?'✕':'⤢',()=>{grand=!grand;adm.classList.toggle('grand',grand);maj()},'zoomer'));s.scrollTop=defil;s.onscroll=()=>defil=s.scrollTop};
+const panneau0=panneau;panneau=()=>{const y=$('#feuille .corps')?.scrollTop;panneau0();montre(y)};
 onhashchange=route;charger().then(route);
 </script></body></html>
