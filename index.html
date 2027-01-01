@@ -54,6 +54,18 @@ h1{color:var(--ctitre,var(--txt))}
 #admin .t button[style]{color:#fff;text-shadow:0 0 4px #000}
 details{border:1px solid #2c2c31;border-radius:16px;padding:12px;margin-bottom:10px;background:#131316}
 *,*::before,*::after{box-sizing:border-box}#vue{isolation:isolate}
+#vue{min-height:100vh;padding-top:44px}
+#vue h1,#vue p,#ecran h1,#ecran p{text-shadow:0 2px 10px #000b}
+.pp{box-shadow:0 10px 30px #0008}.l{box-shadow:0 8px 22px #0007;letter-spacing:.01em}.l img{flex:none}.l.une img{box-shadow:none}
+#vue>:not(.ph,.mo){animation:entre .55s cubic-bezier(.2,.8,.2,1) both}#vue>h1{animation-delay:.07s}#vue>p{animation-delay:.12s}#vue>.liste{animation-delay:.18s}
+@keyframes entre{from{opacity:0;translate:0 18px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+#admin header{border-bottom:1px solid #1f1f23}header b{font-size:18px;letter-spacing:.02em}
+#ecran{height:36%;margin:10px 44px;border-radius:30px;border:5px solid #26262b;box-shadow:0 12px 30px #000a;scrollbar-width:none}#ecran .mini{zoom:.62}#ecran .l.une img{max-height:170px;object-fit:cover}
+#pan{padding:4px 16px 28px}#pan>*{animation:entre .25s both}
+#admin button:where(:not(.l)){transition:transform .1s}#admin button:where(:not(.l)):active{transform:scale(.94)}
+#admin nav svg{display:block;margin:0 auto 3px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+summary{cursor:pointer;font-weight:600}details[open]{border-color:#55555c}
 </style></head><body>
 <main id="vue"></main><div id="admin" hidden></div><div id="flash"></div>
 <script>
@@ -131,7 +143,7 @@ Texte:()=>{const x=(k,t)=>[titre(t),tuiles(d,k,POLICES.map(p=>[p,p]),(b,p)=>{pol
 Boutons:()=>[titre('Disposition'),tuiles(d,'taille',[['Barres',''],['Allongés','long'],['Gros carrés','gros'],['Bulles','bulle']]),titre('Style'),tuiles(d,'forme',[['Uni',''],['Verre','verre'],['Contour','contour'],['Néon','neon'],['Relief 3D','relief'],['Dégradé','degrade']]),titre('Coins'),tuiles(d,'rond',[['Rond','30px'],['Arrondi','12px'],['Carré','0px'],['Goutte','30px 4px']],(b,v)=>b.style.borderRadius=v)],
 Liens:()=>[bouton('+ Ajouter un lien',()=>{ouvert=d.liens.push({nom:'Nouveau lien'})-1;panneau()},'ok'),el('p'),...d.liens.map((l,n)=>{
  const va=x=>{if(x<0||x>=d.liens.length)return;d.liens.splice(x,0,...d.liens.splice(n,1));ouvert=x;panneau()};
- const o=el('details',{open:n===ouvert},el('summary',{textContent:l.nom||'Lien '+(n+1)}),champ('Nom du bouton',l,'nom'),champ('Adresse du lien',l,'url','url'),champ('Nombre d’abonnés',l,'abo','number'),image('Icône ou grande image',600,v=>l.img=v),bouton('Retirer l’image',()=>{delete l.img;panneau()}),
+ const o=el('details',{open:n===ouvert},el('summary',{textContent:(l.nom||'Lien '+(n+1))+(l.url?'':'  ⚠️ sans adresse')}),champ('Nom du bouton',l,'nom'),champ('Adresse du lien',l,'url','url'),champ('Nombre d’abonnés',l,'abo','number'),image('Icône ou grande image',600,v=>l.img=v),bouton('Retirer l’image',()=>{delete l.img;panneau()}),
   titre('Animation'),tuiles(l,'anim',[['Aucune',''],['Oscille','a-osc'],['Pop','a-pop'],['Électrique','a-elec'],['Glitch','a-glitch'],['Brille','a-brille']]),titre('Format'),tuiles(l,'une',[['Classique',''],['À la une','1']]),
   champ('Afficher à partir du',l,'debut','datetime-local'),champ('Masquer à partir du',l,'fin','datetime-local'),titre('Avertissement'),tuiles(l,'alerte',[['Aucun',''],['Sensible','1']]),champ('Code (simple barrière)',l,'code'),
   bouton('↑ Monter',()=>va(n-1)),bouton('↓ Descendre',()=>va(n+1)),bouton('Supprimer',e=>{if(e.target.textContent==='Supprimer')e.target.textContent='Confirmer ?';else{d.liens.splice(n,1);ouvert=-1;panneau()}}));
@@ -151,12 +163,14 @@ function connexion(){
  adm.replaceChildren(el('h2',{textContent:'Connexion'}),champ('E-mail',c,'m','email'),champ('Mot de passe',c,'p','password'),bouton('Entrer',async()=>{
   try{const r=await(await fetch(URL_SB+'/auth/v1/token?grant_type=password',{method:'POST',headers:tete(),body:JSON.stringify({email:c.m,password:c.p})})).json();
   if(!r.access_token)throw 0;jeton=r.access_token;panneau()}catch(e){msg.textContent='Connexion refusée'}}),msg)}
+const ICONES={Profil:'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21c1-5 15-5 16 0',Fond:'M3 5h18v14H3zM3 17l5-6 4 4 3-3 6 6M15 9h.01',Couleurs:'M12 3c4 5 7 8 7 11a7 7 0 0 1-14 0c0-3 3-6 7-11',Texte:'M5 6V4h14v2M12 4v16M9 20h6',Boutons:'M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7M8 12h8',Liens:'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1'};
+function icone(n){const e=el('span');e.innerHTML=`<svg viewBox="0 0 24 24"><path d="${ICONES[n]}"/></svg>`;return e}
 function panneau(){
  style();const y=$('#pan')?.dataset.o===onglet?$('#pan').scrollTop:0,ey=$('#ecran')?.scrollTop||0;
  const save=bouton('Enregistrer',async()=>{try{await sauver();save.textContent='Enregistré ✔'}catch(e){save.textContent='Échec, réessaie'}},'ok');
  const pan=el('div',{id:'pan'},...P[onglet]());pan.dataset.o=onglet;
  adm.replaceChildren(el('header',{},el('b',{textContent:'Studio'}),bouton('Voir',()=>location.hash=''),save),el('div',{id:'ecran'}),pan,
-  el('nav',{},...[['Profil','👤'],['Fond','🌄'],['Couleurs','🎨'],['Texte','🔤'],['Boutons','🔘'],['Liens','🔗']].map(([n,i])=>el('button',{className:n===onglet?'sel':'',onclick:()=>{onglet=n;panneau()}},el('span',{textContent:i}),n))));
+  el('nav',{},...Object.keys(ICONES).map(n=>el('button',{className:n===onglet?'sel':'',onclick:()=>{onglet=n;panneau()}},icone(n),n))));
  maj();pan.scrollTop=y;$('#ecran').scrollTop=ey}
 function route(){
  const a=location.hash=='#admin';adm.hidden=!a;vue.hidden=a;
